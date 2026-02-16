@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Block Blast</title>
+<style>
+body {
+    background: #111;
+    text-align: center;
+    font-family: Arial;
+    color: white;
+}
+canvas {
+    background: #222;
+    margin-top: 10px;
+    border: 3px solid white;
+}
+.controls {
+    margin-top: 15px;
+}
+button {
+    width: 60px;
+    height: 60px;
+    margin: 5px;
+    font-size: 20px;
+    border-radius: 10px;
+    border: none;
+}
+.left { background: #3498db; color: white; }
+.right { background: #3498db; color: white; }
+.rotate { background: #e74c3c; color: white; }
+.down { background: #e74c3c; color: white; }
+</style>
+</head>
+<body>
+
+<h2>Mini Block Blast 🔵🔴</h2>
+<canvas id="game" width="300" height="600"></canvas>
+
+<div class="controls">
+    <button class="left" onclick="move(-1)">◀</button>
+    <button class="rotate" onclick="rotate()">⟳</button>
+    <button class="right" onclick="move(1)">▶</button>
+    <br>
+    <button class="down" onclick="drop()">▼</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const ROW = 20;
+const COL = 10;
+const SIZE = 30;
+
+let board = Array.from({length: ROW}, () => Array(COL).fill(0));
+
+let piece = {
+    x: 4,
+    y: 0,
+    shape: [[1,1],[1,1]],
+    color: "#3498db"
+};
+
+function drawSquare(x,y,color){
+    ctx.fillStyle = color;
+    ctx.fillRect(x*SIZE,y*SIZE,SIZE,SIZE);
+    ctx.strokeStyle = "#000";
+    ctx.strokeRect(x*SIZE,y*SIZE,SIZE,SIZE);
+}
+
+function drawBoard(){
+    for(let r=0;r<ROW;r++){
+        for(let c=0;c<COL;c++){
+            drawSquare(c,r, board[r][c] ? board[r][c] : "#222");
+        }
+    }
+}
+
+function drawPiece(){
+    piece.shape.forEach((row,r)=>{
+        row.forEach((value,c)=>{
+            if(value){
+                drawSquare(piece.x+c, piece.y+r, piece.color);
+            }
+        });
+    });
+}
+
+function collision(x,y,shape){
+    for(let r=0;r<shape.length;r++){
+        for(let c=0;c<shape[r].length;c++){
+            if(shape[r][c]){
+                let newX = x + c;
+                let newY = y + r;
+                if(newX<0 || newX>=COL || newY>=ROW) return true;
+                if(board[newY] && board[newY][newX]) return true;
+            }
+        }
+    }
+    return false;
+}
+
+function merge(){
+    piece.shape.forEach((row,r)=>{
+        row.forEach((value,c)=>{
+            if(value){
+                board[piece.y+r][piece.x+c] = piece.color;
+            }
+        });
+    });
+}
+
+function clearLines(){
+    for(let r=0;r<ROW;r++){
+        if(board[r].every(cell=>cell)){
+            board.splice(r,1);
+            board.unshift(Array(COL).fill(0));
+        }
+    }
+}
+
+function newPiece(){
+    piece = {
+        x: 4,
+        y: 0,
+        shape: Math.random()>0.5 ? [[1,1],[1,1]] : [[1,1,1]],
+        color: Math.random()>0.5 ? "#3498db" : "#e74c3c"
+    };
+}
+
+function move(dir){
+    if(!collision(piece.x+dir, piece.y, piece.shape)){
+        piece.x += dir;
+    }
+}
+
+function rotate(){
+    let rotated = piece.shape[0].map((_,i)=>
+        piece.shape.map(row=>row[i]).reverse()
+    );
+    if(!collision(piece.x, piece.y, rotated)){
+        piece.shape = rotated;
+    }
+}
+
+function drop(){
+    if(!collision(piece.x, piece.y+1, piece.shape)){
+        piece.y++;
+    } else {
+        merge();
+        clearLines();
+        newPiece();
+    }
+}
+
+function update(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawBoard();
+    drawPiece();
+}
+
+setInterval(()=>{
+    drop();
+    update();
+}, 700);
+
+update();
+</script>
+
+</body>
+</html>
